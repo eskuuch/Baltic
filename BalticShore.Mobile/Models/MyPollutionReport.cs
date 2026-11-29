@@ -12,7 +12,7 @@ public class MyPollutionReport
     public string SyncStatus { get; set; } = string.Empty;
     public string? RejectionReason { get; set; }
     public ReportLocation? Location { get; set; }
-
+    public int LocalId { get; set; }
     public string DetectedAtText =>
         $"Обнаружено: {DetectedAt.ToLocalTime():dd.MM.yyyy HH:mm}";
 

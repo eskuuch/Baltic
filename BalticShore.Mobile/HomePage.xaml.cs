@@ -67,7 +67,9 @@ public partial class HomePage : ContentPage
     private async void OnMyReportsClicked(object sender, EventArgs e)
     {
         await Navigation.PushAsync(
-            new MyReportsPage(_pollutionReportService));
+            new MyReportsPage(
+                _pollutionReportService,
+                _syncService));
     }
 
     private async void OnNotificationsClicked(object sender, EventArgs e)

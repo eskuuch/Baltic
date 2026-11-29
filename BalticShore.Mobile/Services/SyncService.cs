@@ -20,7 +20,15 @@ public class SyncService
         _localDatabase = localDatabase;
         _reportService = reportService;
     }
+    public async Task<List<LocalPollutionReport>> GetCurrentUserReportsAsync()
+    {
+        var userIdValue = await SecureStorage.Default.GetAsync("auth_user_id");
 
+        if (!long.TryParse(userIdValue, out var userId))
+            return new List<LocalPollutionReport>();
+
+        return await _localDatabase.GetReportsByUserAsync(userId);
+    }
     public void Start()
     {
         if (_started)

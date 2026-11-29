@@ -87,8 +87,13 @@
                                     FontSize="15" />
 
                                 <Label
-                                    Text="{Binding SyncStatus}"
-                                    FontSize="13" />
+    Text="{Binding SyncStatus, StringFormat='Синхронизация: {0}'}"
+    FontSize="14" />
+
+                                <Label
+    Text="{Binding RejectionReason}"
+    TextColor="Red"
+    FontSize="13" />
 
                                 <Label
                                     Text="{Binding RejectionReason}"
