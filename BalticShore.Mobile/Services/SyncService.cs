@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+﻿
 using BalticShore.Mobile.Models;
 using Microsoft.Maui.Networking;
 using Microsoft.Maui.Storage;
@@ -20,6 +20,7 @@ public class SyncService
         _localDatabase = localDatabase;
         _reportService = reportService;
     }
+
     public async Task<List<LocalPollutionReport>> GetCurrentUserReportsAsync()
     {
         var userIdValue = await SecureStorage.Default.GetAsync("auth_user_id");
@@ -29,6 +30,7 @@ public class SyncService
 
         return await _localDatabase.GetReportsByUserAsync(userId);
     }
+
     public void Start()
     {
         if (_started)
@@ -56,13 +58,24 @@ public class SyncService
     }
 
     public async Task<bool> SaveAndSyncAsync(
-     LocalPollutionReport report)
+        LocalPollutionReport report)
     {
         await _localDatabase.SaveReportAsync(report);
 
         await SyncPendingReportsAsync();
 
-        var savedReport = await _localDatabase.GetReportAsync(report.LocalId);
+        var savedReport = await _localDatabase.GetReportAsync(
+            report.LocalId);
+
+        if (savedReport != null)
+        {
+            report.ServerReportId = savedReport.ServerReportId;
+            report.Status = savedReport.Status;
+            report.SyncStatus = savedReport.SyncStatus;
+            report.SyncError = savedReport.SyncError;
+            report.PhotoPath = savedReport.PhotoPath;
+            report.PhotoFileName = savedReport.PhotoFileName;
+        }
 
         return savedReport?.SyncStatus == "Отправлено";
     }
@@ -93,31 +106,78 @@ public class SyncService
 
                 try
                 {
-                    var request = new CreatePollutionReportRequest
+                    if (!report.ServerReportId.HasValue)
                     {
-                        ClientSyncId = Guid.Parse(report.ClientSyncId),
-                        TypeId = report.TypeId,
-                        Description = report.Description,
-                        DetectedAt = DateTime.SpecifyKind(
-                            report.DetectedAt,
-                            DateTimeKind.Utc),
-                        Latitude = (decimal)report.Latitude,
-                        Longitude = (decimal)report.Longitude,
-                        LocationDescription = report.LocationDescription
-                    };
+                        var request = new CreatePollutionReportRequest
+                        {
+                            ClientSyncId = Guid.Parse(report.ClientSyncId),
+                            TypeId = report.TypeId,
+                            Description = report.Description,
+                            DetectedAt = DateTime.SpecifyKind(
+                                report.DetectedAt,
+                                DateTimeKind.Utc),
+                            Latitude = (decimal)report.Latitude,
+                            Longitude = (decimal)report.Longitude,
+                            LocationDescription = report.LocationDescription
+                        };
 
-                    var result = await _reportService.CreateReportAsync(request);
+                        var result = await _reportService.CreateReportAsync(
+                            request);
 
-                    report.ServerReportId = result.ReportId;
-                    report.Status = result.Status;
-                    report.SyncStatus = result.SyncStatus;
-                    report.SyncError = null;
+                        report.ServerReportId = result.ReportId;
+                        report.Status = result.Status;
 
-                    await _localDatabase.UpdateReportAsync(report);
+                        await _localDatabase.UpdateReportAsync(report);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(report.PhotoPath))
+                    {
+                        if (!report.ServerReportId.HasValue)
+                        {
+                            throw new InvalidOperationException(
+                                "Не удалось определить номер сообщения на сервере.");
+                        }
+
+                        if (string.IsNullOrWhiteSpace(report.PhotoFileName))
+                        {
+                            throw new InvalidOperationException(
+                                "Не удалось определить имя фотографии.");
+                        }
+
+                        await _reportService.UploadPhotoAsync(
+                            report.ServerReportId.Value,
+                            report.PhotoPath,
+                            report.PhotoFileName);
+
+                        var uploadedPhotoPath = report.PhotoPath;
+
+                        report.PhotoPath = null;
+                        report.PhotoFileName = null;
+                        report.SyncStatus = "Отправлено";
+                        report.SyncError = null;
+
+                        await _localDatabase.UpdateReportAsync(report);
+
+                        try
+                        {
+                            File.Delete(uploadedPhotoPath);
+                        }
+                        catch
+                        {
+                        }
+                    }
+                    else
+                    {
+                        report.SyncStatus = "Отправлено";
+                        report.SyncError = null;
+
+                        await _localDatabase.UpdateReportAsync(report);
+                    }
                 }
                 catch (Exception ex)
                 {
                     report.SyncError = ex.Message;
+
                     await _localDatabase.UpdateReportAsync(report);
                 }
             }

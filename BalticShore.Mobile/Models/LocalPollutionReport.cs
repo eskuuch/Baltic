@@ -1,4 +1,5 @@
-﻿using SQLite;
+﻿
+using SQLite;
 
 namespace BalticShore.Mobile.Models;
 
@@ -35,4 +36,8 @@ public class LocalPollutionReport
     public long? ServerReportId { get; set; }
 
     public string? SyncError { get; set; }
+
+    public string? PhotoPath { get; set; }
+
+    public string? PhotoFileName { get; set; }
 }

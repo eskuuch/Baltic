@@ -27,6 +27,30 @@
                 HeightRequest="120"
                 AutoSize="TextChanges" />
 
+            <Label Text="Фотография загрязнения" />
+
+            <Button
+                x:Name="ChoosePhotoButton"
+                Text="Выбрать фотографию"
+                Clicked="OnChoosePhotoClicked" />
+
+            <Image
+                x:Name="PhotoPreview"
+                HeightRequest="180"
+                Aspect="AspectFit"
+                IsVisible="False" />
+
+            <Label
+                x:Name="PhotoInfoLabel"
+                Text="Фотография не выбрана"
+                FontSize="13" />
+
+            <Button
+                x:Name="RemovePhotoButton"
+                Text="Удалить фотографию"
+                Clicked="OnRemovePhotoClicked"
+                IsVisible="False" />
+
             <Label Text="Дата обнаружения" />
 
             <DatePicker

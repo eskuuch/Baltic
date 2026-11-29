@@ -1,4 +1,5 @@
-﻿using BalticShore.Mobile.Models;
+﻿
+using BalticShore.Mobile.Models;
 using SQLite;
 
 namespace BalticShore.Mobile.Services;
@@ -26,6 +27,9 @@ public class LocalDatabase
                 _database = new SQLiteAsyncConnection(path);
 
                 await _database.CreateTableAsync<LocalPollutionReport>();
+
+                await EnsureColumnAsync(_database, "PhotoPath");
+                await EnsureColumnAsync(_database, "PhotoFileName");
             }
 
             return _database;
@@ -35,6 +39,24 @@ public class LocalDatabase
             _lock.Release();
         }
     }
+
+    private static async Task EnsureColumnAsync(
+        SQLiteAsyncConnection database,
+        string columnName)
+    {
+        try
+        {
+            await database.ExecuteAsync(
+                $"ALTER TABLE local_reports ADD COLUMN {columnName} TEXT NULL");
+        }
+        catch (SQLiteException ex) when (
+            ex.Message.Contains(
+                "duplicate column name",
+                StringComparison.OrdinalIgnoreCase))
+        {
+        }
+    }
+
     public async Task<LocalPollutionReport?> GetReportAsync(int localId)
     {
         var database = await GetDatabaseAsync();
@@ -43,6 +65,7 @@ public class LocalDatabase
             .Where(x => x.LocalId == localId)
             .FirstOrDefaultAsync();
     }
+
     public async Task<int> SaveReportAsync(LocalPollutionReport report)
     {
         var database = await GetDatabaseAsync();
