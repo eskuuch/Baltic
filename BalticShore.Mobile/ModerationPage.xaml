@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="BalticShore.Mobile.ModerationPage"
+    Title="Модерация">
+
+    <Grid Padding="20" RowDefinitions="Auto,Auto,*">
+
+        <Label
+            Text="Сообщения на модерацию"
+            FontSize="23"
+            FontAttributes="Bold" />
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="*,Auto"
+            Margin="0,12">
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Загрузка сообщений..."
+                VerticalOptions="Center" />
+
+            <Button
+                x:Name="RefreshButton"
+                Grid.Column="1"
+                Text="Обновить"
+                Clicked="OnRefreshClicked" />
+
+        </Grid>
+
+        <Grid Grid.Row="2">
+
+            <CollectionView
+                x:Name="ReportsCollection"
+                SelectionMode="None">
+
+                <CollectionView.EmptyView>
+                    <Label
+                        Text="Нет сообщений, ожидающих проверки"
+                        FontSize="17"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"
+                        HorizontalTextAlignment="Center" />
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+
+                        <Border
+                            Stroke="#D5D5D5"
+                            StrokeThickness="1"
+                            Padding="15"
+                            Margin="0,8">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="10">
+
+                                <Label
+                                    Text="{Binding TypeName}"
+                                    FontSize="19"
+                                    FontAttributes="Bold" />
+
+                                <Label
+                                    Text="{Binding Description}"
+                                    FontSize="15" />
+
+                                <Label
+                                    Text="{Binding AuthorName, StringFormat='Автор: {0}'}"
+                                    FontSize="13" />
+
+                                <Label
+                                    Text="{Binding DetectedAtText}"
+                                    FontSize="13" />
+
+                                <Label
+                                    Text="{Binding LocationText, StringFormat='Координаты: {0}'}"
+                                    FontSize="13" />
+
+                                <Label
+                                    Text="{Binding PhotoCountText}"
+                                    FontSize="13" />
+
+                                <VerticalStackLayout
+    BindableLayout.ItemsSource="{Binding Photos}"
+    Spacing="6">
+
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate>
+                                            <VerticalStackLayout Spacing="4">
+
+                                                <Label
+                    Text="{Binding FileName}"
+                    FontSize="13" />
+
+                                                <Button
+                    Text="Просмотреть фотографию"
+                    Clicked="OnViewPhotoClicked" />
+
+                                            </VerticalStackLayout>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+
+                                </VerticalStackLayout>
+
+                                <Grid
+                                    ColumnDefinitions="*,*"
+                                    ColumnSpacing="10">
+
+                                    <Button
+                                        Text="Одобрить"
+                                        BackgroundColor="#398653"
+                                        TextColor="White"
+                                        Clicked="OnApproveClicked" />
+
+                                    <Button
+                                        Grid.Column="1"
+                                        Text="Отклонить"
+                                        BackgroundColor="#C64B4B"
+                                        TextColor="White"
+                                        Clicked="OnRejectClicked" />
+
+                                </Grid>
+
+                            </VerticalStackLayout>
+
+                        </Border>
+
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+            </CollectionView>
+
+            <ActivityIndicator
+                x:Name="LoadingIndicator"
+                IsRunning="False"
+                IsVisible="False"
+                HorizontalOptions="Center"
+                VerticalOptions="Center" />
+
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

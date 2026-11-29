@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="BalticShore.Mobile.CreateReportPage"
+    Title="Новое сообщение">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="16">
+
+            <Label
+                Text="Новое экологическое сообщение"
+                FontSize="24"
+                FontAttributes="Bold" />
+
+            <Label Text="Тип загрязнения" />
+
+            <Picker
+                x:Name="TypePicker"
+                Title="Выберите тип загрязнения" />
+
+            <Label Text="Описание обнаруженного загрязнения" />
+
+            <Editor
+                x:Name="DescriptionEditor"
+                Placeholder="Опишите обнаруженную проблему..."
+                HeightRequest="120"
+                AutoSize="TextChanges" />
+
+            <Label Text="Дата обнаружения" />
+
+            <DatePicker
+                x:Name="DetectedDatePicker"
+                Format="dd.MM.yyyy" />
+
+            <Label Text="Время обнаружения" />
+
+            <TimePicker
+                x:Name="DetectedTimePicker"
+                Format="HH:mm" />
+
+            <BoxView HeightRequest="1" />
+
+            <Label
+                Text="Местоположение"
+                FontSize="19"
+                FontAttributes="Bold" />
+
+            <Button
+                Text="Определить координаты телефона"
+                Clicked="OnGetLocationClicked" />
+
+            <Label Text="Широта" />
+
+            <Entry
+                x:Name="LatitudeEntry"
+                Placeholder="Например, 60.000000"
+                Keyboard="Numeric" />
+
+            <Label Text="Долгота" />
+
+            <Entry
+                x:Name="LongitudeEntry"
+                Placeholder="Например, 30.000000"
+                Keyboard="Numeric" />
+
+            <Label Text="Описание местоположения" />
+
+            <Entry
+                x:Name="LocationDescriptionEntry"
+                Placeholder="Например, берег Финского залива" />
+
+            <Label
+                x:Name="StatusLabel"
+                Text=""
+                TextColor="Red"
+                FontSize="14" />
+
+            <Button
+                x:Name="SubmitButton"
+                Text="Отправить сообщение"
+                Clicked="OnSubmitClicked"
+                HeightRequest="55" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

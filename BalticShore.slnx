@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="BalticShore.Api/BalticShore.Api.csproj" />
+  <Project Path="BalticShore.Mobile/BalticShore.Mobile.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
+</Solution>

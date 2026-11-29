@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="BalticShore.Mobile.HomePage"
+    Title="Главная">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="24"
+            Spacing="20">
+
+            <Label
+                Text="Балтийский берег"
+                FontSize="28"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <Label
+                x:Name="WelcomeLabel"
+                FontSize="20"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <Label
+                x:Name="RoleLabel"
+                FontSize="15"
+                HorizontalOptions="Center" />
+
+            <BoxView HeightRequest="1" />
+
+            <VerticalStackLayout
+                x:Name="UserMenu"
+                Spacing="12"
+                IsVisible="False">
+
+                <Label
+                    Text="Основные разделы"
+                    FontSize="20"
+                    FontAttributes="Bold" />
+
+                <Button
+                    Text="Экологическая карта"
+                    Clicked="OnMapClicked" />
+
+                <Button
+                    Text="Создать сообщение"
+                    Clicked="OnCreateReportClicked" />
+
+                <Button
+                    Text="Мои сообщения"
+                    Clicked="OnMyReportsClicked" />
+
+                <Button
+                    Text="Уведомления"
+                    Clicked="OnNotificationsClicked" />
+
+            </VerticalStackLayout>
+
+            <VerticalStackLayout
+                x:Name="ModeratorMenu"
+                Spacing="12"
+                IsVisible="False">
+
+                <Label
+                    Text="Панель модератора"
+                    FontSize="20"
+                    FontAttributes="Bold" />
+
+                <Button
+                    Text="Экологическая карта"
+                    Clicked="OnMapClicked" />
+
+                <Button
+    Text="Сообщения на модерацию"
+    Clicked="OnModerationClicked" />
+                <Button
+    Text="Обработанные сообщения"
+    Clicked="OnProcessedReportsClicked" />
+
+                <Button
+    Text="Справочник загрязнений"
+    Clicked="OnPollutionTypesClicked" />
+
+                <Button
+                    Text="Уведомления"
+                    Clicked="OnNotificationsClicked" />
+
+            </VerticalStackLayout>
+
+            <Button
+                Text="Выйти из аккаунта"
+                BackgroundColor="#777777"
+                Clicked="OnLogoutClicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="BalticShore.Mobile.NotificationsPage"
+    Title="Уведомления">
+
+    <Grid Padding="20" RowDefinitions="Auto,Auto,*">
+
+        <Label
+            Text="Мои уведомления"
+            FontSize="24"
+            FontAttributes="Bold" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,12">
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Загрузка..."
+                VerticalOptions="Center" />
+
+            <Button
+                x:Name="RefreshButton"
+                Grid.Column="1"
+                Text="Обновить"
+                Clicked="OnRefreshClicked" />
+
+        </Grid>
+
+        <CollectionView
+            x:Name="NotificationsCollection"
+            Grid.Row="2"
+            SelectionMode="None">
+
+            <CollectionView.EmptyView>
+                <Label
+                    Text="Уведомлений пока нет"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    FontSize="17" />
+            </CollectionView.EmptyView>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+
+                    <Border
+                        Stroke="#D5D5D5"
+                        StrokeThickness="1"
+                        Padding="15"
+                        Margin="0,8">
+
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12" />
+                        </Border.StrokeShape>
+
+                        <VerticalStackLayout Spacing="10">
+
+                            <Label
+                                Text="{Binding Text}"
+                                FontSize="16" />
+
+                            <Label
+                                Text="{Binding CreatedAtText}"
+                                FontSize="13" />
+
+                            <Label
+                                Text="{Binding ReadStatus}"
+                                FontAttributes="Bold"
+                                FontSize="14" />
+
+                            <Button
+                                Text="Отметить прочитанным"
+                                Clicked="OnMarkAsReadClicked" />
+
+                        </VerticalStackLayout>
+
+                    </Border>
+
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+        </CollectionView>
+
+    </Grid>
+
+</ContentPage>

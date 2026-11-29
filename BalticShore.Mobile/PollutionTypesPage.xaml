@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="BalticShore.Mobile.PollutionTypesPage"
+    Title="Справочник загрязнений">
+
+    <Grid Padding="20" RowDefinitions="Auto,Auto,*">
+
+        <Label
+            Text="Справочник типов загрязнений"
+            FontSize="23"
+            FontAttributes="Bold" />
+
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,Auto"
+              Margin="0,12">
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Загрузка справочника..."
+                VerticalOptions="Center" />
+
+            <Button
+                Grid.Column="1"
+                Text="Добавить"
+                Clicked="OnAddClicked" />
+
+        </Grid>
+
+        <CollectionView
+            x:Name="TypesCollection"
+            Grid.Row="2"
+            SelectionMode="None">
+
+            <CollectionView.EmptyView>
+                <Label
+                    Text="Справочник пока пуст"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    FontSize="17" />
+            </CollectionView.EmptyView>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+
+                    <Border
+                        Stroke="#D5D5D5"
+                        StrokeThickness="1"
+                        Padding="15"
+                        Margin="0,8">
+
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12" />
+                        </Border.StrokeShape>
+
+                        <VerticalStackLayout Spacing="10">
+
+                            <Label
+                                Text="{Binding Name}"
+                                FontSize="19"
+                                FontAttributes="Bold" />
+
+                            <Label
+                                Text="{Binding Description}"
+                                FontSize="14" />
+
+                            <Grid ColumnDefinitions="*,*"
+                                  ColumnSpacing="10">
+
+                                <Button
+                                    Text="Изменить"
+                                    Clicked="OnEditClicked" />
+
+                                <Button
+                                    Grid.Column="1"
+                                    Text="Удалить"
+                                    BackgroundColor="#C64B4B"
+                                    TextColor="White"
+                                    Clicked="OnDeleteClicked" />
+
+                            </Grid>
+
+                        </VerticalStackLayout>
+
+                    </Border>
+
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+        </CollectionView>
+
+    </Grid>
+
+</ContentPage>

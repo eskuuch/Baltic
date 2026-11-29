@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="BalticShore.Mobile.RegisterPage"
+    Title="Регистрация"
+    BackgroundColor="#F7F8FC">
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="28"
+            Spacing="20"
+            VerticalOptions="Center">
+
+            <Label
+                Text="Балтийский берег"
+                FontSize="30"
+                FontAttributes="Bold"
+                TextColor="#28243F"
+                HorizontalOptions="Center" />
+
+            <Label
+                Text="Создание аккаунта"
+                FontSize="23"
+                FontAttributes="Bold"
+                TextColor="#28243F"
+                Margin="0,25,0,0" />
+
+            <Entry
+                x:Name="NameEntry"
+                Placeholder="Ваше имя"
+                BackgroundColor="White"
+                TextColor="#28243F"
+                HeightRequest="55" />
+
+            <Entry
+                x:Name="EmailEntry"
+                Placeholder="Электронная почта"
+                Keyboard="Email"
+                BackgroundColor="White"
+                TextColor="#28243F"
+                HeightRequest="55" />
+
+            <Entry
+                x:Name="PasswordEntry"
+                Placeholder="Пароль (не менее 8 символов)"
+                IsPassword="True"
+                BackgroundColor="White"
+                TextColor="#28243F"
+                HeightRequest="55" />
+
+            <Label
+                x:Name="ErrorLabel"
+                Text=""
+                TextColor="#D32F2F"
+                FontSize="13" />
+
+            <Button
+                x:Name="RegisterButton"
+                Text="Зарегистрироваться"
+                BackgroundColor="#7651D6"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="55"
+                FontAttributes="Bold"
+                Clicked="OnRegisterClicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

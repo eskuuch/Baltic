@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="BalticShore.Mobile.MapPage"
+    Title="Экологическая карта">
+
+    <Grid Padding="20" RowDefinitions="Auto,Auto,*">
+
+        <Label
+            Text="Экологические наблюдения"
+            FontSize="24"
+            FontAttributes="Bold" />
+
+        <HorizontalStackLayout
+            Grid.Row="1"
+            Spacing="12"
+            VerticalOptions="Center">
+
+            <Label
+                x:Name="StatusLabel"
+                Text="Загрузка сообщений..."
+                VerticalOptions="Center"
+                HorizontalOptions="StartAndExpand" />
+
+            <Button
+                x:Name="RefreshButton"
+                Text="Обновить"
+                Clicked="OnRefreshClicked" />
+
+        </HorizontalStackLayout>
+
+        <Grid Grid.Row="2">
+
+            <CollectionView
+                x:Name="ReportsCollection"
+                SelectionMode="None">
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout
+                        Padding="20"
+                        Spacing="10"
+                        VerticalOptions="Center">
+
+                        <Label
+                            Text="Пока нет одобренных наблюдений"
+                            FontSize="17"
+                            HorizontalTextAlignment="Center"
+                            HorizontalOptions="Center" />
+
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+
+                        <Border
+                            Stroke="#D5D5D5"
+                            StrokeThickness="1"
+                            Padding="15"
+                            Margin="0,8">
+
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="12" />
+                            </Border.StrokeShape>
+
+                            <VerticalStackLayout Spacing="10">
+
+                                <Label
+                                    Text="{Binding TypeName}"
+                                    FontSize="19"
+                                    FontAttributes="Bold" />
+
+                                <Label
+                                    Text="{Binding Description}"
+                                    FontSize="15" />
+
+                                <Label
+                                    Text="{Binding DetectedAtText}"
+                                    FontSize="13" />
+
+                                <Label
+                                    Text="{Binding LocationDescriptionText}"
+                                    FontSize="14" />
+
+                                <Label
+                                    Text="{Binding CoordinatesText}"
+                                    FontSize="13" />
+
+                                <Label
+                                    Text="{Binding PhotoCount, StringFormat='Количество фотографий: {0}'}"
+                                    FontSize="13" />
+
+                            </VerticalStackLayout>
+
+                        </Border>
+
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+            </CollectionView>
+
+            <ActivityIndicator
+                x:Name="LoadingIndicator"
+                IsRunning="False"
+                IsVisible="False"
+                HorizontalOptions="Center"
+                VerticalOptions="Center" />
+
+        </Grid>
+
+    </Grid>
+
+</ContentPage>
