@@ -12,7 +12,9 @@ public partial class CreateReportPage : ContentPage
 {
     private readonly PollutionReportService _reportService;
     private readonly SyncService _syncService;
+    private readonly int? _draftLocalId;
 
+    private LocalPollutionReport? _draft;
     private List<PollutionTypeItem> _types = new();
 
     private string? _selectedPhotoPath;
@@ -22,12 +24,14 @@ public partial class CreateReportPage : ContentPage
 
     public CreateReportPage(
         PollutionReportService reportService,
-        SyncService syncService)
+        SyncService syncService,
+        int? draftLocalId = null)
     {
         InitializeComponent();
 
         _reportService = reportService;
         _syncService = syncService;
+        _draftLocalId = draftLocalId;
 
         DetectedDatePicker.Date = DateTime.Today;
         DetectedTimePicker.Time = DateTime.Now.TimeOfDay;
@@ -36,7 +40,12 @@ public partial class CreateReportPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadTypesAsync();
+
+        if (_types.Count == 0)
+            await LoadTypesAsync();
+
+        if (_draftLocalId.HasValue && _draft == null)
+            await LoadDraftAsync(_draftLocalId.Value);
     }
 
     private async Task LoadTypesAsync()
@@ -52,23 +61,107 @@ public partial class CreateReportPage : ContentPage
             TypePicker.ItemDisplayBinding =
                 new Binding(nameof(PollutionTypeItem.Name));
 
-            if (_types.Count > 0)
-            {
+            if (_types.Count > 0 && !_draftLocalId.HasValue)
                 TypePicker.SelectedIndex = 0;
-                StatusLabel.Text = string.Empty;
-            }
-            else
-            {
-                StatusLabel.Text = "Справочник типов загрязнений пуст.";
-            }
+
+            StatusLabel.Text = string.Empty;
         }
-        catch
+        catch (Exception ex)
         {
-            StatusLabel.Text = "Не удалось загрузить типы загрязнений.";
+            StatusLabel.Text =
+                $"Не удалось загрузить типы загрязнений: {ex.Message}";
         }
         finally
         {
             TypePicker.IsEnabled = true;
+        }
+    }
+
+    private async Task LoadDraftAsync(int localId)
+    {
+        try
+        {
+            var report = await _syncService.GetLocalReportAsync(localId);
+
+            var userIdValue =
+                await SecureStorage.Default.GetAsync("auth_user_id");
+
+            if (report == null ||
+                !report.IsDraft ||
+                !long.TryParse(userIdValue, out var userId) ||
+                report.AuthorId != userId)
+            {
+                await DisplayAlert(
+                    "Черновик недоступен",
+                    "Не удалось найти этот черновик.",
+                    "ОК");
+
+                await Navigation.PopAsync();
+                return;
+            }
+
+            _draft = report;
+
+            DescriptionEditor.Text = report.Description;
+
+            if (report.TypeId > 0)
+            {
+                TypePicker.SelectedItem = _types.FirstOrDefault(
+                    x => x.TypeId == report.TypeId);
+            }
+            else
+            {
+                TypePicker.SelectedIndex = -1;
+            }
+
+            var detectedAt = report.DetectedAt.Kind == DateTimeKind.Utc
+                ? report.DetectedAt.ToLocalTime()
+                : report.DetectedAt;
+
+            DetectedDatePicker.Date = detectedAt.Date;
+            DetectedTimePicker.Time = detectedAt.TimeOfDay;
+
+            if (report.HasCoordinates)
+            {
+                LatitudeEntry.Text = report.Latitude.ToString(
+                    "F6",
+                    CultureInfo.InvariantCulture);
+
+                LongitudeEntry.Text = report.Longitude.ToString(
+                    "F6",
+                    CultureInfo.InvariantCulture);
+            }
+
+            LocationDescriptionEntry.Text =
+                report.LocationDescription;
+
+            _selectedPhotoPath = report.PhotoPath;
+            _selectedPhotoFileName = report.PhotoFileName;
+
+            if (!string.IsNullOrWhiteSpace(_selectedPhotoPath) &&
+                File.Exists(_selectedPhotoPath))
+            {
+                PhotoPreview.Source =
+                    ImageSource.FromFile(_selectedPhotoPath);
+
+                PhotoPreview.IsVisible = true;
+                PhotoInfoLabel.Text =
+                    $"Выбрано: {_selectedPhotoFileName}";
+
+                RemovePhotoButton.IsVisible = true;
+            }
+
+            Title = "Редактирование черновика";
+            SubmitButton.Text = "Отправить на модерацию";
+
+            StatusLabel.Text = "Редактирование сохранённого черновика.";
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert(
+                "Ошибка",
+                $"Не удалось открыть черновик: {ex.Message}",
+                "ОК");
         }
     }
 
@@ -109,8 +202,7 @@ public partial class CreateReportPage : ContentPage
 
             Directory.CreateDirectory(folderPath);
 
-            var storedFileName =
-                $"{Guid.NewGuid():N}{extension}";
+            var storedFileName = $"{Guid.NewGuid():N}{extension}";
 
             var destinationPath = Path.Combine(
                 folderPath,
@@ -243,6 +335,145 @@ public partial class CreateReportPage : ContentPage
         }
     }
 
+    private async Task<LocalPollutionReport?> BuildReportAsync(
+        bool isDraft)
+    {
+        var userIdValue =
+            await SecureStorage.Default.GetAsync("auth_user_id");
+
+        if (!long.TryParse(userIdValue, out var authorId))
+        {
+            StatusLabel.Text =
+                "Не удалось определить пользователя. Войдите в аккаунт повторно.";
+
+            return null;
+        }
+
+        var latitudeText = LatitudeEntry.Text?.Trim() ?? string.Empty;
+        var longitudeText = LongitudeEntry.Text?.Trim() ?? string.Empty;
+
+        var hasLatitude = !string.IsNullOrWhiteSpace(latitudeText);
+        var hasLongitude = !string.IsNullOrWhiteSpace(longitudeText);
+
+        if (hasLatitude != hasLongitude)
+        {
+            StatusLabel.Text =
+                "Введите обе координаты или оставьте оба поля пустыми.";
+
+            return null;
+        }
+
+        var hasCoordinates = hasLatitude && hasLongitude;
+
+        decimal latitude = 0;
+        decimal longitude = 0;
+
+        if (hasCoordinates)
+        {
+            if (!TryParseCoordinate(latitudeText, out latitude) ||
+                latitude < -90 || latitude > 90)
+            {
+                StatusLabel.Text =
+                    "Введите корректную широту от -90 до 90.";
+
+                return null;
+            }
+
+            if (!TryParseCoordinate(longitudeText, out longitude) ||
+                longitude < -180 || longitude > 180)
+            {
+                StatusLabel.Text =
+                    "Введите корректную долготу от -180 до 180.";
+
+                return null;
+            }
+        }
+
+        var selectedType = TypePicker.SelectedItem as PollutionTypeItem;
+
+        var selectedDate =
+            DetectedDatePicker.Date.GetValueOrDefault(DateTime.Today);
+
+        var selectedTime =
+            DetectedTimePicker.Time.GetValueOrDefault(TimeSpan.Zero);
+
+        var localDateTime = selectedDate.Date.Add(selectedTime);
+
+        var detectedAt = DateTime.SpecifyKind(
+            localDateTime,
+            DateTimeKind.Local).ToUniversalTime();
+
+        var report = _draft ?? new LocalPollutionReport
+        {
+            ClientSyncId = Guid.NewGuid().ToString("D"),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        report.AuthorId = authorId;
+        report.TypeId = selectedType?.TypeId ?? 0;
+        report.TypeName = selectedType?.Name ?? string.Empty;
+        report.Description = DescriptionEditor.Text?.Trim() ?? string.Empty;
+        report.DetectedAt = detectedAt;
+        report.HasCoordinates = hasCoordinates;
+        report.Latitude = (double)latitude;
+        report.Longitude = (double)longitude;
+        report.LocationDescription =
+            LocationDescriptionEntry.Text?.Trim();
+
+        report.PhotoPath = _selectedPhotoPath;
+        report.PhotoFileName = _selectedPhotoFileName;
+
+        report.IsDraft = isDraft;
+        report.Status = isDraft
+            ? "Черновик"
+            : "Ожидает модерации";
+
+        report.SyncStatus = isDraft
+            ? "Не отправлено"
+            : "Ожидает синхронизации";
+
+        report.SyncError = null;
+
+        return report;
+    }
+
+    private async void OnSaveDraftClicked(object sender, EventArgs e)
+    {
+        SaveDraftButton.IsEnabled = false;
+        SubmitButton.IsEnabled = false;
+
+        try
+        {
+            StatusLabel.Text = "Сохранение черновика...";
+
+            var report = await BuildReportAsync(true);
+
+            if (report == null)
+                return;
+
+            await _syncService.SaveDraftAsync(report);
+
+            _draft = report;
+
+            await DisplayAlert(
+                "Черновик сохранён",
+                "Сообщение сохранено на устройстве. Оно не отправляется на сервер.",
+                "ОК");
+
+            await Navigation.PopAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusLabel.Text =
+                $"Не удалось сохранить черновик: {ex.Message}";
+        }
+        finally
+        {
+            SaveDraftButton.IsEnabled = true;
+            SubmitButton.IsEnabled = true;
+        }
+    }
+
     private async void OnSubmitClicked(object sender, EventArgs e)
     {
         StatusLabel.Text = string.Empty;
@@ -253,108 +484,66 @@ public partial class CreateReportPage : ContentPage
             return;
         }
 
-        var description = DescriptionEditor.Text?.Trim() ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(description))
+        if (string.IsNullOrWhiteSpace(DescriptionEditor.Text))
         {
             StatusLabel.Text = "Введите описание загрязнения.";
             return;
         }
 
-        if (!TryParseCoordinate(LatitudeEntry.Text, out var latitude) ||
-            latitude < -90 || latitude > 90)
+        if (string.IsNullOrWhiteSpace(LatitudeEntry.Text) ||
+            string.IsNullOrWhiteSpace(LongitudeEntry.Text))
         {
             StatusLabel.Text =
-                "Введите корректную широту от -90 до 90.";
+                "Для отправки сообщения необходимо указать координаты.";
 
             return;
         }
-
-        if (!TryParseCoordinate(LongitudeEntry.Text, out var longitude) ||
-            longitude < -180 || longitude > 180)
-        {
-            StatusLabel.Text =
-                "Введите корректную долготу от -180 до 180.";
-
-            return;
-        }
-
-        DateTime selectedDate =
-     DetectedDatePicker.Date.GetValueOrDefault(DateTime.Today);
-
-        TimeSpan selectedTime =
-            DetectedTimePicker.Time.GetValueOrDefault(TimeSpan.Zero);
-
-        DateTime localDateTime =
-            selectedDate.Date.Add(selectedTime);
-
-        DateTime detectedAt = DateTime.SpecifyKind(
-            localDateTime,
-            DateTimeKind.Local).ToUniversalTime();
-
-        var userIdValue =
-            await SecureStorage.Default.GetAsync("auth_user_id");
-
-        if (!long.TryParse(userIdValue, out var authorId))
-        {
-            StatusLabel.Text =
-                "Не удалось определить пользователя. Войдите в аккаунт повторно.";
-
-            return;
-        }
-
-        var localReport = new LocalPollutionReport
-        {
-            ClientSyncId = Guid.NewGuid().ToString("D"),
-            AuthorId = authorId,
-            TypeId = selectedType.TypeId,
-            TypeName = selectedType.Name,
-            Description = description,
-            DetectedAt = detectedAt,
-            CreatedAt = DateTime.UtcNow,
-            Latitude = (double)latitude,
-            Longitude = (double)longitude,
-            LocationDescription = LocationDescriptionEntry.Text?.Trim(),
-            Status = "Черновик",
-            SyncStatus = "Ожидает синхронизации",
-            PhotoPath = _selectedPhotoPath,
-            PhotoFileName = _selectedPhotoFileName
-        };
 
         SubmitButton.IsEnabled = false;
-        SubmitButton.Text = "Сохранение...";
+        SaveDraftButton.IsEnabled = false;
+        SubmitButton.Text = "Отправка...";
 
         try
         {
+            var report = await BuildReportAsync(false);
+
+            if (report == null)
+                return;
+
+            report.TypeId = selectedType.TypeId;
+            report.TypeName = selectedType.Name;
+            report.IsDraft = false;
+
             var synchronized =
-                await _syncService.SaveAndSyncAsync(localReport);
+                await _syncService.SaveAndSyncAsync(report);
 
             if (synchronized)
             {
                 await DisplayAlert(
                     "Сообщение отправлено",
-                    $"Сообщение №{localReport.ServerReportId} отправлено на модерацию.",
+                    $"Сообщение №{report.ServerReportId} отправлено на модерацию.",
                     "ОК");
             }
             else
             {
                 await DisplayAlert(
-                    "Сохранено на устройстве",
-                    "Сообщение и фотография сохранены локально. Они будут отправлены при восстановлении соединения.",
+                    "Сообщение сохранено",
+                    "Сообщение сохранено на устройстве и ожидает отправки. Синхронизация произойдёт при восстановлении соединения.",
                     "ОК");
             }
 
             await Navigation.PopAsync();
         }
-        catch
+        catch (Exception ex)
         {
             StatusLabel.Text =
-                "Не удалось сохранить сообщение на устройстве.";
+                $"Не удалось обработать сообщение: {ex.Message}";
         }
         finally
         {
             SubmitButton.IsEnabled = true;
-            SubmitButton.Text = "Отправить сообщение";
+            SaveDraftButton.IsEnabled = true;
+            SubmitButton.Text = "Отправить на модерацию";
         }
     }
 

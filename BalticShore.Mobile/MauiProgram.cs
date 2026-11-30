@@ -1,4 +1,5 @@
-﻿using BalticShore.Mobile.Services;
+﻿
+using BalticShore.Mobile.Services;
 using Microsoft.Extensions.Logging;
 
 namespace BalticShore.Mobile;
@@ -10,12 +11,13 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
 
         builder
-            .UseMauiApp<App>()
-            .ConfigureFonts(fonts =>
-            {
-                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-                fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
-            });
+     .UseMauiApp<App>()
+     .ConfigureFonts(fonts =>
+     {
+         fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+         fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+     });
+
 
 #if DEBUG
         builder.Services.AddSingleton<HttpClient>(_ =>

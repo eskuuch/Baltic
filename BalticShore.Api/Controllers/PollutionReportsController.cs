@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+﻿
+using System.Security.Claims;
 using BalticShore.Api.Data;
 using BalticShore.Api.DTOs;
 using BalticShore.Api.Models;
@@ -31,6 +32,7 @@ public class PollutionReportsController : ControllerBase
         {
             return Unauthorized();
         }
+
         if (request.ClientSyncId.HasValue)
         {
             var existingReport = await _db.PollutionReports
@@ -61,6 +63,7 @@ public class PollutionReportsController : ControllerBase
                 });
             }
         }
+
         if (string.IsNullOrWhiteSpace(request.Description))
         {
             return BadRequest(new
@@ -70,7 +73,9 @@ public class PollutionReportsController : ControllerBase
         }
 
         var pollutionTypeExists = await _db.PollutionTypes
-            .AnyAsync(x => x.TypeId == request.TypeId!.Value, cancellationToken);
+            .AnyAsync(
+                x => x.TypeId == request.TypeId!.Value,
+                cancellationToken);
 
         if (!pollutionTypeExists)
         {
@@ -101,7 +106,6 @@ public class PollutionReportsController : ControllerBase
             Status = "Ожидает модерации",
             SyncStatus = "Отправлено",
             Location = new Location
-
             {
                 Latitude = request.Latitude!.Value,
                 Longitude = request.Longitude!.Value,
@@ -157,7 +161,14 @@ public class PollutionReportsController : ControllerBase
                     latitude = x.Location.Latitude,
                     longitude = x.Location.Longitude,
                     description = x.Location.Description
-                }
+                },
+                photos = x.Photos.Select(photo => new
+                {
+                    photoId = photo.PhotoId,
+                    fileName = photo.FileName,
+                    format = photo.Format,
+                    addedAt = photo.AddedAt
+                }).ToList()
             })
             .ToListAsync(cancellationToken);
 

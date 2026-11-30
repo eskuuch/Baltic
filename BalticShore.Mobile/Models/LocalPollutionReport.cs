@@ -27,11 +27,15 @@ public class LocalPollutionReport
 
     public double Longitude { get; set; }
 
+    public bool HasCoordinates { get; set; } = true;
+
     public string? LocationDescription { get; set; }
 
     public string Status { get; set; } = "Черновик";
 
     public string SyncStatus { get; set; } = "Ожидает синхронизации";
+
+    public bool IsDraft { get; set; }
 
     public long? ServerReportId { get; set; }
 

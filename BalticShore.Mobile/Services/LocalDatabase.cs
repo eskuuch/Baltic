@@ -28,8 +28,25 @@ public class LocalDatabase
 
                 await _database.CreateTableAsync<LocalPollutionReport>();
 
-                await EnsureColumnAsync(_database, "PhotoPath");
-                await EnsureColumnAsync(_database, "PhotoFileName");
+                await EnsureColumnAsync(
+                    _database,
+                    "PhotoPath",
+                    "TEXT NULL");
+
+                await EnsureColumnAsync(
+                    _database,
+                    "PhotoFileName",
+                    "TEXT NULL");
+
+                await EnsureColumnAsync(
+                    _database,
+                    "IsDraft",
+                    "INTEGER NOT NULL DEFAULT 0");
+
+                await EnsureColumnAsync(
+                    _database,
+                    "HasCoordinates",
+                    "INTEGER NOT NULL DEFAULT 1");
             }
 
             return _database;
@@ -42,12 +59,13 @@ public class LocalDatabase
 
     private static async Task EnsureColumnAsync(
         SQLiteAsyncConnection database,
-        string columnName)
+        string columnName,
+        string columnDefinition)
     {
         try
         {
             await database.ExecuteAsync(
-                $"ALTER TABLE local_reports ADD COLUMN {columnName} TEXT NULL");
+                $"ALTER TABLE local_reports ADD COLUMN {columnName} {columnDefinition}");
         }
         catch (SQLiteException ex) when (
             ex.Message.Contains(
@@ -78,7 +96,9 @@ public class LocalDatabase
         var database = await GetDatabaseAsync();
 
         return await database.Table<LocalPollutionReport>()
-            .Where(x => x.SyncStatus == "Ожидает синхронизации")
+            .Where(x =>
+                x.IsDraft == false &&
+                x.SyncStatus == "Ожидает синхронизации")
             .ToListAsync();
     }
 

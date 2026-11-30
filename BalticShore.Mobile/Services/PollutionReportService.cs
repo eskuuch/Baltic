@@ -235,6 +235,45 @@ public class PollutionReportService
         }
     }
 
+    public async Task<byte[]> DownloadPhotoAsync(
+        long reportId,
+        long photoId,
+        CancellationToken cancellationToken = default)
+    {
+        var token = await SecureStorage.Default.GetAsync("auth_token");
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new InvalidOperationException(
+                "Необходимо войти в аккаунт.");
+        }
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"api/reports/{reportId}/photos/{photoId}");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        using var response = await _httpClient.SendAsync(
+            request,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = await response.Content.ReadAsStringAsync(
+                cancellationToken);
+
+            throw new InvalidOperationException(
+                string.IsNullOrWhiteSpace(error)
+                    ? "Не удалось загрузить фотографию с сервера."
+                    : error);
+        }
+
+        return await response.Content.ReadAsByteArrayAsync(
+            cancellationToken);
+    }
+
     public async Task<List<MyPollutionReport>> GetMyReportsAsync(
         CancellationToken cancellationToken = default)
     {

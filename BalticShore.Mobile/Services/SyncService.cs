@@ -23,12 +23,35 @@ public class SyncService
 
     public async Task<List<LocalPollutionReport>> GetCurrentUserReportsAsync()
     {
-        var userIdValue = await SecureStorage.Default.GetAsync("auth_user_id");
+        var userIdValue =
+            await SecureStorage.Default.GetAsync("auth_user_id");
 
         if (!long.TryParse(userIdValue, out var userId))
             return new List<LocalPollutionReport>();
 
         return await _localDatabase.GetReportsByUserAsync(userId);
+    }
+
+    public Task<LocalPollutionReport?> GetLocalReportAsync(int localId)
+    {
+        return _localDatabase.GetReportAsync(localId);
+    }
+
+    public async Task SaveDraftAsync(LocalPollutionReport report)
+    {
+        report.IsDraft = true;
+        report.Status = "Черновик";
+        report.SyncStatus = "Не отправлено";
+        report.SyncError = null;
+
+        if (report.LocalId > 0)
+        {
+            await _localDatabase.UpdateReportAsync(report);
+        }
+        else
+        {
+            await _localDatabase.SaveReportAsync(report);
+        }
     }
 
     public void Start()
@@ -60,7 +83,18 @@ public class SyncService
     public async Task<bool> SaveAndSyncAsync(
         LocalPollutionReport report)
     {
-        await _localDatabase.SaveReportAsync(report);
+        report.IsDraft = false;
+        report.SyncStatus = "Ожидает синхронизации";
+        report.SyncError = null;
+
+        if (report.LocalId > 0)
+        {
+            await _localDatabase.UpdateReportAsync(report);
+        }
+        else
+        {
+            await _localDatabase.SaveReportAsync(report);
+        }
 
         await SyncPendingReportsAsync();
 
@@ -75,6 +109,7 @@ public class SyncService
             report.SyncError = savedReport.SyncError;
             report.PhotoPath = savedReport.PhotoPath;
             report.PhotoFileName = savedReport.PhotoFileName;
+            report.IsDraft = savedReport.IsDraft;
         }
 
         return savedReport?.SyncStatus == "Отправлено";
@@ -90,22 +125,37 @@ public class SyncService
 
         try
         {
-            var token = await SecureStorage.Default.GetAsync("auth_token");
-            var userIdValue = await SecureStorage.Default.GetAsync("auth_user_id");
+            var token =
+                await SecureStorage.Default.GetAsync("auth_token");
+
+            var userIdValue =
+                await SecureStorage.Default.GetAsync("auth_user_id");
 
             if (string.IsNullOrWhiteSpace(token) ||
                 !long.TryParse(userIdValue, out var userId))
                 return;
 
-            var reports = await _localDatabase.GetPendingReportsAsync();
+            var reports =
+                await _localDatabase.GetPendingReportsAsync();
 
             foreach (var report in reports)
             {
-                if (report.AuthorId != userId)
+                if (report.AuthorId != userId || report.IsDraft)
                     continue;
 
                 try
                 {
+                    if (report.TypeId <= 0 ||
+                        string.IsNullOrWhiteSpace(report.Description) ||
+                        !report.HasCoordinates)
+                    {
+                        report.SyncError =
+                            "Перед отправкой заполните тип загрязнения, описание и координаты.";
+
+                        await _localDatabase.UpdateReportAsync(report);
+                        continue;
+                    }
+
                     if (!report.ServerReportId.HasValue)
                     {
                         var request = new CreatePollutionReportRequest
@@ -121,8 +171,8 @@ public class SyncService
                             LocationDescription = report.LocationDescription
                         };
 
-                        var result = await _reportService.CreateReportAsync(
-                            request);
+                        var result =
+                            await _reportService.CreateReportAsync(request);
 
                         report.ServerReportId = result.ReportId;
                         report.Status = result.Status;
@@ -177,7 +227,6 @@ public class SyncService
                 catch (Exception ex)
                 {
                     report.SyncError = ex.Message;
-
                     await _localDatabase.UpdateReportAsync(report);
                 }
             }

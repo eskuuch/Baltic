@@ -101,8 +101,14 @@
                 FontSize="14" />
 
             <Button
+                x:Name="SaveDraftButton"
+                Text="Сохранить черновик"
+                Clicked="OnSaveDraftClicked"
+                HeightRequest="55" />
+
+            <Button
                 x:Name="SubmitButton"
-                Text="Отправить сообщение"
+                Text="Отправить на модерацию"
                 Clicked="OnSubmitClicked"
                 HeightRequest="55" />
 
